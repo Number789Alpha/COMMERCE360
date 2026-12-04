@@ -1,5 +1,6 @@
 """
-Navigation Sidebar covering all 20 Modules (grouped into logical sections) + 15 Company Dashboards.
+Navigation Sidebar covering all 20 Modules & 15 Company Dashboards directly on screen
+(no hidden section dropdowns).
 """
 from __future__ import annotations
 
@@ -91,55 +92,83 @@ MODULE_DESCRIPTIONS: Dict[str, str] = {
 
 
 def navigate_to_module(module_name: str) -> None:
-    """Callback helper to switch the active page from buttons on Executive Overview."""
-    st.session_state["c360_nav_mode"] = "Platform Modules (20)"
-    for grp, mods in MODULE_GROUPS.items():
-        if module_name in mods:
-            st.session_state["sb_group"] = grp
-            break
-    st.session_state["sb_module"] = module_name
+    """Switch active page to a platform module."""
+    st.session_state["c360_active_mode"] = "MODULE"
+    st.session_state["c360_active_module"] = module_name
 
 
 def navigate_to_company(industry: str, company: str) -> None:
-    """Callback helper to jump directly to a Company Dashboard."""
-    st.session_state["c360_nav_mode"] = "Company Dashboards (15)"
-    st.session_state["sb_ind"] = industry
-    st.session_state["sb_comp"] = company
+    """Switch active page to a dedicated company dashboard."""
+    st.session_state["c360_active_mode"] = "COMPANY"
+    st.session_state["c360_active_industry"] = industry
+    st.session_state["c360_active_company"] = company
 
 
 def render_sidebar() -> Tuple[str, str | None, str | None]:
-    """Render sidebar navigation and return (selected_module, selected_industry, selected_company)."""
+    """Render full on-screen sidebar navigation (all sections & pages visible without selectbox)."""
+    if "c360_active_mode" not in st.session_state:
+        st.session_state["c360_active_mode"] = "MODULE"
+    if "c360_active_module" not in st.session_state:
+        st.session_state["c360_active_module"] = "1. Executive Overview"
+
+    active_mode = st.session_state["c360_active_mode"]
+    active_mod = st.session_state["c360_active_module"]
+    active_comp = st.session_state.get("c360_active_company")
+
     with st.sidebar:
         st.markdown(
-            f"<div style='display:flex;align-items:center;gap:10px;margin-bottom:10px;'>"
+            f"<div style='display:flex;align-items:center;gap:10px;margin-bottom:12px;'>"
             f"{logo_html(None, 36)}"
             f"<div><div style='font-family:Poppins,sans-serif;font-weight:700;font-size:18px;'>Commerce360</div>"
             f"<div style='font-size:11px;color:#8B95AD;'>Unified BI & AI Platform</div></div></div>",
             unsafe_allow_html=True,
         )
 
-        if "c360_nav_mode" not in st.session_state:
-            st.session_state["c360_nav_mode"] = "Platform Modules (20)"
+        for group_name, mods in MODULE_GROUPS.items():
+            st.markdown(
+                f"<div style='font-size:11px;font-weight:700;text-transform:uppercase;"
+                f"letter-spacing:0.06em;color:#8B95AD;margin:10px 0 4px 2px;'>{group_name}</div>",
+                unsafe_allow_html=True,
+            )
+            for mod in mods:
+                is_active = active_mode == "MODULE" and active_mod == mod
+                st.button(
+                    mod,
+                    key=f"nav_mod_{mod}",
+                    type="primary" if is_active else "secondary",
+                    on_click=navigate_to_module,
+                    args=(mod,),
+                    use_container_width=True,
+                )
 
-        nav_mode = st.radio(
-            "Navigation Mode",
-            ["Platform Modules (20)", "Company Dashboards (15)"],
-            horizontal=True,
-            key="c360_nav_mode",
+        st.markdown("---")
+        st.markdown(
+            "<div style='font-size:11px;font-weight:700;text-transform:uppercase;"
+            "letter-spacing:0.06em;color:#8B95AD;margin:4px 0 6px 2px;'>Company Dashboards (15)</div>",
+            unsafe_allow_html=True,
         )
+        for ind_name, companies in config.INDUSTRY_COMPANIES.items():
+            st.markdown(
+                f"<div style='font-size:11.5px;font-weight:600;color:#4F8CFF;margin:6px 0 4px 2px;'>{ind_name}</div>",
+                unsafe_allow_html=True,
+            )
+            cols = st.columns(2)
+            for idx, cname in enumerate(companies):
+                is_c_active = active_mode == "COMPANY" and active_comp == cname
+                with cols[idx % 2]:
+                    st.button(
+                        cname,
+                        key=f"nav_comp_{cname}",
+                        type="primary" if is_c_active else "secondary",
+                        on_click=navigate_to_company,
+                        args=(ind_name, cname),
+                        use_container_width=True,
+                    )
 
-        if nav_mode == "Company Dashboards (15)":
-            ind = st.selectbox("Industry", list(config.INDUSTRY_COMPANIES.keys()), key="sb_ind")
-            comp = st.selectbox("Company", config.INDUSTRY_COMPANIES[ind], key="sb_comp")
-            return "COMPANY_PAGE", ind, comp
-
-        if "sb_group" not in st.session_state:
-            st.session_state["sb_group"] = "Overview & Industries"
-        group = st.selectbox("Section", list(MODULE_GROUPS.keys()), key="sb_group")
-        group_mods = MODULE_GROUPS[group]
-        if st.session_state.get("sb_module") not in group_mods:
-            st.session_state["sb_module"] = group_mods[0]
-
-        module = st.radio("Pages in Section", group_mods, key="sb_module")
-        st.caption(MODULE_DESCRIPTIONS.get(module, ""))
-        return module, None, None
+    if st.session_state["c360_active_mode"] == "COMPANY":
+        return (
+            "COMPANY_PAGE",
+            st.session_state.get("c360_active_industry"),
+            st.session_state.get("c360_active_company"),
+        )
+    return st.session_state["c360_active_module"], None, None

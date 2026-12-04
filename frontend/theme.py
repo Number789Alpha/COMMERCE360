@@ -223,6 +223,25 @@ def apply_company_theme(st, company: Optional[str] = None) -> Dict[str, str]:
             font-weight: 600 !important;
             border-radius: 8px !important;
         }}
+        section[data-testid="stSidebar"] div.stButton > button {{
+            justify-content: flex-start !important;
+            text-align: left !important;
+            font-size: 13px !important;
+            padding: 6px 10px !important;
+            border-radius: 8px !important;
+            border: 1px solid var(--border) !important;
+            background: #121A2F;
+            color: #E8ECF5;
+        }}
+        section[data-testid="stSidebar"] div.stButton > button:hover {{
+            background: #1A2440 !important;
+            border-color: var(--accent) !important;
+        }}
+        section[data-testid="stSidebar"] div.stButton > button[kind="primary"] {{
+            background: var(--accent) !important;
+            color: var(--btn-text) !important;
+            border: 1px solid var(--accent) !important;
+        }}
         div[data-baseweb="tab-list"] button[aria-selected="true"] {{
             color: var(--accent) !important;
             border-bottom-color: var(--accent) !important;

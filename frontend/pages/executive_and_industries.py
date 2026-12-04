@@ -116,32 +116,35 @@ def render_executive_overview() -> None:
             )
 
     st.markdown("### 3. Specialized Intelligence Pages")
+    st.caption(
+        "All specialized analytical modules (including Geography, Category Intelligence, Forecasting, and the A/B Testing Laboratory) "
+        "are displayed below on separate dedicated pages. Click any button to open that page."
+    )
     dir_groups = [
         ("Operations, Geography & Trends", MODULE_GROUPS["Operations, Geography & Trends"]),
         ("Forecasting & Competition", MODULE_GROUPS["Forecasting & Competition"]),
         ("Growth, Profit & Experiments", MODULE_GROUPS["Growth, Profit & Experiments"]),
         ("AI & Governance", MODULE_GROUPS["AI & Governance"]),
     ]
-    tabs = st.tabs([g[0] for g in dir_groups])
-    for tab, (_, mods) in zip(tabs, dir_groups):
-        with tab:
-            cols = st.columns(len(mods))
-            for col, mod_name in zip(cols, mods):
-                with col:
-                    st.markdown(
-                        f"<div class='c360-card' style='padding:14px;min-height:130px;'>"
-                        f"<div style='font-weight:700;font-size:14px;color:#4F8CFF;margin-bottom:6px;'>{mod_name}</div>"
-                        f"<div style='font-size:12.5px;color:#E8ECF5;line-height:1.45;'>"
-                        f"{MODULE_DESCRIPTIONS.get(mod_name, '')}</div></div>",
-                        unsafe_allow_html=True,
-                    )
-                    st.button(
-                        "Open Page →",
-                        key=f"dir_btn_{mod_name}",
-                        on_click=navigate_to_module,
-                        args=(mod_name,),
-                        use_container_width=True,
-                    )
+    for grp_title, mods in dir_groups:
+        st.markdown(f"#### {grp_title}")
+        cols = st.columns(len(mods))
+        for col, mod_name in zip(cols, mods):
+            with col:
+                st.markdown(
+                    f"<div class='c360-card' style='padding:14px;min-height:135px;'>"
+                    f"<div style='font-weight:700;font-size:14px;color:#4F8CFF;margin-bottom:6px;'>{mod_name}</div>"
+                    f"<div style='font-size:12.5px;color:#E8ECF5;line-height:1.45;'>"
+                    f"{MODULE_DESCRIPTIONS.get(mod_name, '')}</div></div>",
+                    unsafe_allow_html=True,
+                )
+                st.button(
+                    "Open Page →",
+                    key=f"dir_btn_{mod_name}",
+                    on_click=navigate_to_module,
+                    args=(mod_name,),
+                    use_container_width=True,
+                )
 
     render_data_source_monitor_footer(
         sources_used=["Swiggy/Zomato/BigBasket/Amazon/Uber historical datasets", "Simulator", "Open-Meteo", "Indian Holidays"],

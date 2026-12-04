@@ -4,6 +4,8 @@ Multi-industry Business Intelligence, Competitive Analytics, Time-Series Forecas
 
 > **Data Honesty Statement:** Live demonstration data is simulated and replayed from public datasets; the platform is built so authorised APIs can be plugged in through the same ingestion layer. Every record carries an explicit `data_class` label (`REAL_API`, `MERCHANT_DATA`, `PUBLIC_DATA`, `HISTORICAL_DATASET`, `SYNTHETIC_DATA`, or `ESTIMATED_METRIC`). No private company internal systems are scraped or accessed.
 
+> **GitHub Repository:** `https://github.com/Number789Alpha/COMMERCE360` (branch `Priyank27`)
+
 ---
 
 ## Architecture
