@@ -153,20 +153,18 @@ def render_executive_overview() -> None:
 
 
 def render_industry_module(industry: str) -> None:
-    """Modules 2-5: Dedicated Industry Intelligence with platform-colored India dominance map & company launcher."""
+    """Modules 2-5: Dedicated Industry Intelligence with company selectbox & platform-colored India dominance map."""
     apply_company_theme(st, company=None)
     companies = config.INDUSTRY_COMPANIES[industry]
 
-    view_choice = st.radio(
-        f"{industry} View",
-        [f"{industry} Industry Comparison"] + [f"{c} Dashboard" for c in companies],
-        horizontal=True,
+    view_choice = st.selectbox(
+        f"Select {industry} View / Company Dashboard",
+        [f"{industry} — Industry Overview (All Companies)"] + companies,
         key=f"ind_view_{industry}",
     )
 
-    if view_choice != f"{industry} Industry Comparison":
-        chosen_company = view_choice.replace(" Dashboard", "")
-        render_company_dashboard(industry, chosen_company)
+    if view_choice != f"{industry} — Industry Overview (All Companies)":
+        render_company_dashboard(industry, view_choice, allow_switcher=False)
         return
 
     render_header_bar(
@@ -195,12 +193,13 @@ def render_industry_module(industry: str) -> None:
     f = render_top_filters(f"ind_{industry}", fixed_industry=industry)
     kpi = compute_kpi_summary(
         industry=industry,
+        company=f["company"],
         state_name=f["state_name"],
         city_name=f["city_name"],
         category=f["category"],
         period=f["period"] or "30d",
     )
-    render_6_kpi_row(kpi, company=None)
+    render_6_kpi_row(kpi, company=f["company"])
 
     # Peer Comparison Bar + Table
     comp_df = get_company_comparison_table(industry=industry, period=f["period"] or "30d", state_name=f["state_name"])
@@ -249,7 +248,7 @@ def render_industry_module(industry: str) -> None:
         st.dataframe(dom_df[show_cols].head(18), use_container_width=True, hide_index=True)
 
     # Industry-specific analytical modules
-    tx_df = load_unified_transactions(industry=industry, state_name=f["state_name"], category=f["category"])
+    tx_df = load_unified_transactions(industry=industry, company=f["company"], state_name=f["state_name"], category=f["category"])
     if industry == "Food Delivery" and not tx_df.empty:
         st.markdown("#### Peak Meal-Hour Order Distribution")
         tx_df["hour"] = tx_df["txn_timestamp"].dt.hour
@@ -317,8 +316,8 @@ def render_industry_module(industry: str) -> None:
             explanation="Tracks hourly trip volume across Bike, Auto, Economy Cab, Premium Cab, Shared, Outstation, and Rentals to pinpoint morning and evening commute peaks.",
         )
 
-    cat_df = get_category_intelligence(industry=industry, state_name=f["state_name"], period=f["period"] or "30d")
-    render_category_demand_bar(cat_df, company=None, period=f["period"] or "30d", key=f"ind_cdi_{industry}")
+    cat_df = get_category_intelligence(industry=industry, company=f["company"], state_name=f["state_name"], period=f["period"] or "30d")
+    render_category_demand_bar(cat_df, company=f["company"], period=f["period"] or "30d", key=f"ind_cdi_{industry}")
 
     render_data_source_monitor_footer(
         sources_used=[f"{industry} public/historical proxies + synthetic simulator"],

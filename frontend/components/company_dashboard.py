@@ -39,8 +39,26 @@ from frontend.components.maps import render_india_geo_map
 from frontend.theme import apply_company_theme, style_plotly_fig
 
 
-def render_company_dashboard(industry: str, company: str) -> None:
+def render_company_dashboard(industry: str, company: str, allow_switcher: bool = True) -> None:
     """Render the full 6-row themed dashboard for any Commerce360 company."""
+    if allow_switcher:
+        sw1, sw2 = st.columns(2)
+        ind_list = list(config.INDUSTRY_COMPANIES.keys())
+        sel_ind = sw1.selectbox(
+            "Select Industry",
+            ind_list,
+            index=ind_list.index(industry) if industry in ind_list else 0,
+            key=f"cd_switch_ind_{industry}_{company}",
+        )
+        comp_list = config.INDUSTRY_COMPANIES[sel_ind]
+        sel_comp = sw2.selectbox(
+            f"Select Company ({sel_ind})",
+            comp_list,
+            index=comp_list.index(company) if (sel_ind == industry and company in comp_list) else 0,
+            key=f"cd_switch_comp_{industry}_{company}",
+        )
+        industry, company = sel_ind, sel_comp
+
     apply_company_theme(st, company=company)
     cov = config.COMPANY_DATA_COVERAGE.get(company, {})
     primary_dc = cov.get("primary_data_class", "SYNTHETIC_DATA")
