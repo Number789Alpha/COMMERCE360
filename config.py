@@ -12,6 +12,21 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
+
+def _get_setting(key: str, default: str = "") -> str:
+    """Read setting from environment variables, falling back to Streamlit Cloud secrets if available."""
+    val = os.getenv(key)
+    if val is not None and val != "":
+        return val
+    try:
+        import streamlit as st
+        if key in st.secrets:
+            return str(st.secrets[key])
+    except Exception:
+        pass
+    return default
+
+
 # Paths
 DATA_DIR = BASE_DIR / "data"
 RAW_DATA_DIR = DATA_DIR / "raw"
@@ -23,32 +38,34 @@ LOGOS_DIR = ASSETS_DIR / "logos"
 SQLITE_DEFAULT_PATH = DATA_DIR / "commerce360_demo.db"
 
 # Runtime settings
-TIMEZONE = os.getenv("TIMEZONE", "Asia/Kolkata")
-RANDOM_SEED = int(os.getenv("RANDOM_SEED", "360"))
-MIN_REGION_SAMPLE_SIZE = int(os.getenv("MIN_REGION_SAMPLE_SIZE", "30"))
-REFRESH_INTERVAL_MINUTES = int(os.getenv("REFRESH_INTERVAL_MINUTES", "30"))
-BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
+TIMEZONE = _get_setting("TIMEZONE", "Asia/Kolkata")
+RANDOM_SEED = int(_get_setting("RANDOM_SEED", "360"))
+MIN_REGION_SAMPLE_SIZE = int(_get_setting("MIN_REGION_SAMPLE_SIZE", "30"))
+REFRESH_INTERVAL_MINUTES = int(_get_setting("REFRESH_INTERVAL_MINUTES", "30"))
+BACKEND_URL = _get_setting("BACKEND_URL", "http://localhost:8000")
 
-# Database configuration (defaults to sqlite demo if .env is not yet configured; set DB_DIALECT=mysql in .env for MySQL 8)
-DB_DIALECT = os.getenv("DB_DIALECT", "mysql" if (BASE_DIR / ".env").exists() else "sqlite").lower()
-DB_HOST = os.getenv("DB_HOST", "localhost")
-DB_PORT = int(os.getenv("DB_PORT", "3306"))
-DB_NAME = os.getenv("DB_NAME", "commerce360")
-DB_USER = os.getenv("DB_USER", "commerce360_app")
-DB_PASSWORD = os.getenv("DB_PASSWORD", "")
-DB_READONLY_USER = os.getenv("DB_READONLY_USER", "commerce360_ro")
-DB_READONLY_PASSWORD = os.getenv("DB_READONLY_PASSWORD", "")
+# Database configuration (defaults to sqlite demo if .env/secrets are not configured; set DB_DIALECT=mysql for MySQL 8)
+DB_DIALECT = _get_setting("DB_DIALECT", "mysql" if (BASE_DIR / ".env").exists() else "sqlite").lower()
+DB_HOST = _get_setting("DB_HOST", "localhost")
+DB_PORT = int(_get_setting("DB_PORT", "3306"))
+DB_NAME = _get_setting("DB_NAME", "commerce360")
+DB_USER = _get_setting("DB_USER", "commerce360_app")
+DB_PASSWORD = _get_setting("DB_PASSWORD", "")
+DB_READONLY_USER = _get_setting("DB_READONLY_USER", "commerce360_ro")
+DB_READONLY_PASSWORD = _get_setting("DB_READONLY_PASSWORD", "")
 
-LLM_API_KEY = os.getenv("LLM_API_KEY", "")
-LLM_MODEL = os.getenv("LLM_MODEL", "gemini-2.5-flash")
+LLM_API_KEY = _get_setting("LLM_API_KEY", "")
+LLM_MODEL = _get_setting("LLM_MODEL", "gemini-2.5-flash")
 
 
 def get_database_url(readonly: bool = False) -> str:
-    """Build SQLAlchemy database URL from environment settings."""
-    if readonly and os.getenv("READONLY_DATABASE_URL"):
-        return os.environ["READONLY_DATABASE_URL"]
-    if not readonly and os.getenv("DATABASE_URL"):
-        return os.environ["DATABASE_URL"]
+    """Build SQLAlchemy database URL from environment or Streamlit secrets."""
+    ro_override = _get_setting("READONLY_DATABASE_URL", "")
+    rw_override = _get_setting("DATABASE_URL", "")
+    if readonly and ro_override:
+        return ro_override
+    if not readonly and rw_override:
+        return rw_override
 
     if DB_DIALECT == "sqlite":
         DATA_DIR.mkdir(parents=True, exist_ok=True)
