@@ -1,9 +1,9 @@
 """
-Modules 13-16:
+Modules 13-15:
 13. Marketing Analytics
 14. Profitability
 15. Customer Intelligence
-16. A/B Testing Laboratory
+(Module 16 A/B Testing Laboratory lives in frontend/pages/ab_testing_page.py)
 """
 from __future__ import annotations
 
@@ -13,7 +13,6 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import config
-from analytics.ab_testing import analyze_experiment, calculate_required_sample_size, list_experiments
 from analytics.customer_analysis import get_customer_rfm_and_clusters, get_new_vs_returning_summary
 from analytics.marketing_roi import get_marketing_performance
 from analytics.profitability import get_profitability_overview, get_waterfall_components
@@ -239,88 +238,3 @@ def render_customer_intelligence() -> None:
 
     render_data_source_monitor_footer(sources_used=["Anonymised Customer Metrics"])
 
-
-def render_ab_testing_lab() -> None:
-    """Module 16: A/B Testing Laboratory."""
-    apply_company_theme(st, company=None)
-    render_header_bar(
-        title="A/B Testing Laboratory",
-        subtitle="Sample size planning, two-proportion z-test, Welch t-test & primary-metric winner selection",
-        data_classes=["SYNTHETIC_DATA"],
-    )
-    render_about_page(
-        "Designs and evaluates controlled pricing, delivery-threshold, checkout, and driver-incentive experiments. "
-        "Winners are chosen strictly by a primary economic metric (contribution per customer), never raw order count.",
-        business_questions=[
-            "How large a sample is needed before calling an A/B test?",
-            "Does a 20% discount beat 10% on net contribution per customer?",
-        ],
-    )
-
-    with st.expander("Sample Size & Duration Calculator", expanded=False):
-        s1, s2, s3, s4 = st.columns(4)
-        base_r = s1.number_input("Baseline Conversion Rate", 0.01, 0.90, 0.14, 0.01)
-        mde = s2.number_input("Relative MDE (e.g. 0.15 = +15%)", 0.02, 0.50, 0.15, 0.01)
-        daily_traf = s3.number_input("Daily Visitors (Total)", 100, 100000, 2000, 100)
-        req_n = calculate_required_sample_size(base_r, mde)
-        days_needed = max(1, int((req_n * 2) / daily_traf))
-        s4.metric("Required Sample / Variant", f"{req_n:,}", f"~{days_needed} days")
-
-    exps = list_experiments()
-    if exps.empty:
-        st.info("No experiments configured.")
-        return
-
-    sel_name = st.selectbox("Select Experiment", exps["name"].tolist(), key="ab_exp_sel")
-    eid = int(exps[exps["name"] == sel_name].iloc[0]["id"])
-    res = analyze_experiment(eid)
-
-    if "error" in res:
-        st.error(res["error"])
-        return
-
-    st.markdown(f"**Hypothesis:** {res['hypothesis']}")
-    st.markdown(f"**Primary Decision Metric:** `{res['primary_metric']}` (Winner is decided by contribution per customer, NOT raw order count)")
-
-    conv = res["conversion_test"]
-    prim = res["primary_metric_test"]
-
-    k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Control Conv / Mean Contrib", f"{conv['p_a']*100:.1f}% | Rs {prim['mean_a']:.2f}")
-    k2.metric("Variant Conv / Mean Contrib", f"{conv['p_b']*100:.1f}% | Rs {prim['mean_b']:.2f}")
-    k3.metric("Primary p-value", f"{prim['p_value']:.5f}", "Significant" if res["is_statistically_significant"] else "Not Significant")
-    k4.metric("Est. Monthly Incremental Impact", f"Rs {res['estimated_monthly_incremental_contribution']:,.0f}")
-
-    st.success(f"**Experiment Winner:** {res['winner']} (95% CI for diff: [{prim['ci_low']:+.2f}, {prim['ci_high']:+.2f}])")
-
-    comp_chart_df = pd.DataFrame(
-        [
-            {"Variant": res["control_name"], "Conversion %": conv["p_a"] * 100, "Contribution / Customer (Rs)": prim["mean_a"]},
-            {"Variant": res["variant_name"], "Conversion %": conv["p_b"] * 100, "Contribution / Customer (Rs)": prim["mean_b"]},
-        ]
-    )
-    a1, a2 = st.columns(2)
-    with a1:
-        fig = px.bar(comp_chart_df, x="Variant", y="Contribution / Customer (Rs)", color="Variant", text_auto=True)
-        style_plotly_fig(fig, title=f"{res['name']} — Primary Metric (Contribution / Customer)")
-        chart_with_export(
-            fig,
-            comp_chart_df,
-            f"ab_exp_{eid}",
-            "SYNTHETIC_DATA",
-            "ab_bar",
-            explanation="Compares average unit contribution per customer between Control and Variant—this is the primary winner criterion tested via Welch's t-test.",
-        )
-    with a2:
-        fig_conv = px.bar(comp_chart_df, x="Variant", y="Conversion %", color="Variant", text_auto=".2f")
-        style_plotly_fig(fig_conv, title=f"{res['name']} — Conversion Rate % (Secondary Check)")
-        chart_with_export(
-            fig_conv,
-            comp_chart_df,
-            f"ab_conv_{eid}",
-            "SYNTHETIC_DATA",
-            "ab_conv_bar",
-            explanation=f"Evaluates conversion rate lift via two-proportion z-test (p={conv['p_value']}). Even if conversion rises, a variant loses if unit contribution drops.",
-        )
-
-    render_data_source_monitor_footer(sources_used=["Experiment Assignments & Events"])

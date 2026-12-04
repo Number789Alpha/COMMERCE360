@@ -80,13 +80,17 @@ def welch_t_test(
         return {"mean_a": 0.0, "mean_b": 0.0, "diff": 0.0, "t_stat": 0.0, "p_value": 1.0, "ci_low": 0.0, "ci_high": 0.0}
 
     mean_a, mean_b = float(np.mean(a)), float(np.mean(b))
+    se_a = float(np.std(a, ddof=1) / math.sqrt(len(a)))
+    se_b = float(np.std(b, ddof=1) / math.sqrt(len(b)))
     diff = mean_b - mean_a
     t_stat, p_val = stats.ttest_ind(b, a, equal_var=False)
-    se = math.sqrt(np.var(a, ddof=1) / len(a) + np.var(b, ddof=1) / len(b))
+    se = math.sqrt(se_a ** 2 + se_b ** 2)
     t_crit = stats.t.ppf(1 - alpha / 2.0, df=max(1, len(a) + len(b) - 2))
     return {
         "mean_a": round(mean_a, 2),
         "mean_b": round(mean_b, 2),
+        "se_a": round(se_a, 3),
+        "se_b": round(se_b, 3),
         "diff": round(diff, 2),
         "t_stat": round(float(t_stat), 4),
         "p_value": round(float(p_val), 6),

@@ -23,8 +23,8 @@ from frontend.pages.history_forecast_competitive import (
     render_predictive_intelligence,
     render_pricing_and_discount,
 )
+from frontend.pages.ab_testing_page import render_ab_testing_lab
 from frontend.pages.marketing_profit_customer_ab import (
-    render_ab_testing_lab,
     render_customer_intelligence,
     render_marketing_analytics,
     render_profitability,
