@@ -1,6 +1,8 @@
 """
-Navigation Sidebar covering all 20 Modules & 15 Company Dashboards directly on screen
-(no hidden section dropdowns).
+Navigation Sidebar covering:
+- All 20 Platform Modules directly visible on screen
+- Company Dashboards (15) organized inside per-industry select options
+  (Food Delivery, Quick Commerce, E-Commerce, Mobility)
 """
 from __future__ import annotations
 
@@ -91,10 +93,19 @@ MODULE_DESCRIPTIONS: Dict[str, str] = {
 }
 
 
+def _reset_company_selects(except_industry: str | None = None) -> None:
+    for ind_name in config.INDUSTRY_COMPANIES:
+        if ind_name != except_industry:
+            key = f"sb_comp_sel_{ind_name}"
+            if key in st.session_state:
+                st.session_state[key] = f"Select {ind_name} company..."
+
+
 def navigate_to_module(module_name: str) -> None:
     """Switch active page to a platform module."""
     st.session_state["c360_active_mode"] = "MODULE"
     st.session_state["c360_active_module"] = module_name
+    _reset_company_selects()
 
 
 def navigate_to_company(industry: str, company: str) -> None:
@@ -102,10 +113,19 @@ def navigate_to_company(industry: str, company: str) -> None:
     st.session_state["c360_active_mode"] = "COMPANY"
     st.session_state["c360_active_industry"] = industry
     st.session_state["c360_active_company"] = company
+    _reset_company_selects(except_industry=industry)
+
+
+def _on_company_select(industry: str) -> None:
+    key = f"sb_comp_sel_{industry}"
+    chosen = st.session_state.get(key)
+    placeholder = f"Select {industry} company..."
+    if chosen and chosen != placeholder:
+        navigate_to_company(industry, chosen)
 
 
 def render_sidebar() -> Tuple[str, str | None, str | None]:
-    """Render full on-screen sidebar navigation (all sections & pages visible without selectbox)."""
+    """Render sidebar with visible module buttons and per-industry company selectboxes."""
     if "c360_active_mode" not in st.session_state:
         st.session_state["c360_active_mode"] = "MODULE"
     if "c360_active_module" not in st.session_state:
@@ -113,21 +133,22 @@ def render_sidebar() -> Tuple[str, str | None, str | None]:
 
     active_mode = st.session_state["c360_active_mode"]
     active_mod = st.session_state["c360_active_module"]
+    active_ind = st.session_state.get("c360_active_industry")
     active_comp = st.session_state.get("c360_active_company")
 
     with st.sidebar:
         st.markdown(
             f"<div style='display:flex;align-items:center;gap:10px;margin-bottom:12px;'>"
-            f"{logo_html(None, 36)}"
+            f"{logo_html(company=active_comp if active_mode == 'COMPANY' else None, size_px=36)}"
             f"<div><div style='font-family:Poppins,sans-serif;font-weight:700;font-size:18px;'>Commerce360</div>"
-            f"<div style='font-size:11px;color:#8B95AD;'>Unified BI & AI Platform</div></div></div>",
+            f"<div style='font-size:11px;color:#94A3B8;'>Unified BI & AI Platform</div></div></div>",
             unsafe_allow_html=True,
         )
 
         for group_name, mods in MODULE_GROUPS.items():
             st.markdown(
                 f"<div style='font-size:11px;font-weight:700;text-transform:uppercase;"
-                f"letter-spacing:0.06em;color:#8B95AD;margin:10px 0 4px 2px;'>{group_name}</div>",
+                f"letter-spacing:0.06em;color:#94A3B8;margin:10px 0 4px 2px;'>{group_name}</div>",
                 unsafe_allow_html=True,
             )
             for mod in mods:
@@ -144,26 +165,26 @@ def render_sidebar() -> Tuple[str, str | None, str | None]:
         st.markdown("---")
         st.markdown(
             "<div style='font-size:11px;font-weight:700;text-transform:uppercase;"
-            "letter-spacing:0.06em;color:#8B95AD;margin:4px 0 6px 2px;'>Company Dashboards (15)</div>",
+            "letter-spacing:0.06em;color:#94A3B8;margin:4px 0 6px 2px;'>Company Dashboards (15)</div>",
             unsafe_allow_html=True,
         )
         for ind_name, companies in config.INDUSTRY_COMPANIES.items():
-            st.markdown(
-                f"<div style='font-size:11.5px;font-weight:600;color:#4F8CFF;margin:6px 0 4px 2px;'>{ind_name}</div>",
-                unsafe_allow_html=True,
+            placeholder = f"Select {ind_name} company..."
+            options = [placeholder] + companies
+            sel_key = f"sb_comp_sel_{ind_name}"
+            if sel_key not in st.session_state:
+                if active_mode == "COMPANY" and active_ind == ind_name and active_comp in companies:
+                    st.session_state[sel_key] = active_comp
+                else:
+                    st.session_state[sel_key] = placeholder
+
+            st.selectbox(
+                ind_name,
+                options,
+                key=sel_key,
+                on_change=_on_company_select,
+                args=(ind_name,),
             )
-            cols = st.columns(2)
-            for idx, cname in enumerate(companies):
-                is_c_active = active_mode == "COMPANY" and active_comp == cname
-                with cols[idx % 2]:
-                    st.button(
-                        cname,
-                        key=f"nav_comp_{cname}",
-                        type="primary" if is_c_active else "secondary",
-                        on_click=navigate_to_company,
-                        args=(ind_name, cname),
-                        use_container_width=True,
-                    )
 
     if st.session_state["c360_active_mode"] == "COMPANY":
         return (

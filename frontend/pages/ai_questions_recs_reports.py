@@ -63,7 +63,7 @@ def _render_ai_response_card(res: dict, key_prefix: str) -> None:
 
 def render_ai_analyst() -> None:
     """Module 17: AI Commerce360 Analyst (whitelisted read-only analytics only)."""
-    apply_company_theme(st, company=None)
+    apply_company_theme(st, company=None, industry="AI Analyst")
     render_header_bar(
         title="AI Commerce360 Analyst",
         subtitle="Natural-language questions routed to whitelisted read-only SQL/Python analytics (zero free-form SQL)",

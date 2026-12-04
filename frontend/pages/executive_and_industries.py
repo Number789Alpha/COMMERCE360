@@ -154,7 +154,7 @@ def render_executive_overview() -> None:
 
 def render_industry_module(industry: str) -> None:
     """Modules 2-5: Dedicated Industry Intelligence with company selectbox & platform-colored India dominance map."""
-    apply_company_theme(st, company=None)
+    apply_company_theme(st, company=None, industry=industry)
     companies = config.INDUSTRY_COMPANIES[industry]
 
     view_choice = st.selectbox(
@@ -214,7 +214,7 @@ def render_industry_module(industry: str) -> None:
                 else f"Compares net revenue (INR) strictly within {industry} peers for the selected geography and period."
             )
             fig = px.bar(comp_df, x="company", y=y_metric, color="company", text_auto=True)
-            style_plotly_fig(fig, title=title)
+            style_plotly_fig(fig, title=title, industry=industry)
             chart_with_export(
                 fig,
                 comp_df,

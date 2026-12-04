@@ -59,7 +59,7 @@ def render_company_dashboard(industry: str, company: str, allow_switcher: bool =
         )
         industry, company = sel_ind, sel_comp
 
-    apply_company_theme(st, company=company)
+    apply_company_theme(st, company=company, industry=industry)
     cov = config.COMPANY_DATA_COVERAGE.get(company, {})
     primary_dc = cov.get("primary_data_class", "SYNTHETIC_DATA")
 

@@ -27,7 +27,7 @@ from frontend.theme import apply_company_theme, style_plotly_fig
 
 def render_ab_testing_lab() -> None:
     """Module 16: Comprehensive standalone A/B Testing Laboratory explaining every concept & calculation."""
-    apply_company_theme(st, company=None)
+    apply_company_theme(st, company=None, industry="A/B Testing")
     render_header_bar(
         title="A/B Testing Laboratory",
         subtitle="Controlled experimentation, statistical significance, confidence intervals & contribution-first decisions",

@@ -48,8 +48,8 @@ def render_header_bar(
     data_classes: Optional[List[str]] = None,
 ) -> None:
     """Render standardized Commerce360 header bar (Section 34)."""
-    t = get_theme(company)
-    logo = logo_html(company, size_px=44)
+    t = get_theme(company=company, industry=industry)
+    logo = logo_html(company=company, size_px=44, industry=industry)
     ts = get_refresh_timestamps()
     badges = " ".join(data_class_badge_html(dc) for dc in (data_classes or ["HISTORICAL_DATASET", "SYNTHETIC_DATA"]))
     ind_chip = (
